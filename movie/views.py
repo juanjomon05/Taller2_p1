@@ -1,10 +1,11 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.http import HttpResponse
+from django.contrib.auth import authenticate, login
 from .models import Movie
 from collections import Counter
 import matplotlib
-from django.contrib.auth import authenticate, login
-from django.shortcuts import redirect
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 
 
 def login_view(request):
@@ -24,8 +25,6 @@ def login_view(request):
             })
 
     return render(request, "login.html")
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 
 
 def home(request):
@@ -63,6 +62,39 @@ def movies_by_year_chart(request):
     plt.title("Movies by Year")
 
     response = HttpResponse(content_type="image/png")
+    plt.tight_layout()
+    plt.savefig(response, format="png")
+    plt.close()
+
+    return response
+
+
+def movies_by_genre_chart(request):
+
+    movies = Movie.objects.all()
+
+    all_genres = []
+
+    for movie in movies:
+        if movie.genre:
+            genres_split = movie.genre.split(",")
+            for genre in genres_split:
+                all_genres.append(genre.strip())
+
+    counter = Counter(all_genres)
+
+    genres_sorted = sorted(counter.keys())
+    counts = [counter[genre] for genre in genres_sorted]
+
+    plt.figure(figsize=(10, 6))
+    plt.bar(genres_sorted, counts)
+    plt.xlabel("Genre")
+    plt.ylabel("Number of Movies")
+    plt.title("Movies by Genre")
+    plt.xticks(rotation=45)
+
+    response = HttpResponse(content_type="image/png")
+    plt.tight_layout()
     plt.savefig(response, format="png")
     plt.close()
 
@@ -74,6 +106,7 @@ def signup(request):
     return render(request, 'signup.html', {
         'email': email
     })
-    
+
+
 def statistics_page(request):
     return render(request, 'statistics.html')
